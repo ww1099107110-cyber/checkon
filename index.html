@@ -97,7 +97,7 @@
         document.getElementById('loader').innerText = "⌛ 正在取得定位並傳送...";
         
         navigator.geolocation.getCurrentPosition(function(pos) {
-            const GAS_URL = 'https://script.google.com/macros/s/AKfycbymkeN0xn4ZJvs2rYJ7wEwfvAxYxuHJQOmouCM568eF6htER9DFoKb8U1RdO3tebvwpkg/exec'; 
+            const GAS_URL = 'https://script.google.com/macros/s/AKfycbyUnC9U-Sue7deg-wF6ghF2w_Xl272BMEJCqDoX4AbJkJS2bwnL7TsOiYW6X4afZexyVA/exec'; 
             fetch(GAS_URL, {
                 method: 'POST',
                 mode: 'no-cors',
