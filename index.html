@@ -44,7 +44,7 @@
 
     async function initLiff() {
         try {
-            await liff.init({ liffId: "2009771287-5fAMc9SL" });
+            await liff.init({ liffId: "2009683528-5xXseyWs" });
 
             if (!liff.isLoggedIn()) {
                 liff.login();
@@ -97,7 +97,7 @@
         document.getElementById('loader').innerText = "⌛ 正在取得定位並傳送...";
         
         navigator.geolocation.getCurrentPosition(function(pos) {
-            const GAS_URL = 'https://script.google.com/macros/s/AKfycbyUnC9U-Sue7deg-wF6ghF2w_Xl272BMEJCqDoX4AbJkJS2bwnL7TsOiYW6X4afZexyVA/exec'; 
+            const GAS_URL = 'https://script.google.com/macros/s/AKfycbymkeN0xn4ZJvs2rYJ7wEwfvAxYxuHJQOmouCM568eF6htER9DFoKb8U1RdO3tebvwpkg/exec'; 
             fetch(GAS_URL, {
                 method: 'POST',
                 mode: 'no-cors',
