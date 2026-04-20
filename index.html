@@ -3,120 +3,185 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🚲 YouBike 作業打卡</title>
+    <title>🚲 YouBike 作業系統 </title>
     <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
     <style>
-        body { background: #f0f2f5; font-family: sans-serif; text-align: center; padding: 20px; }
-        .card { background: white; border-radius: 20px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 400px; margin: auto; }
-        .btn { display: block; width: 100%; height: 90px; margin: 15px 0; font-size: 28px; font-weight: bold; color: white; border: none; border-radius: 15px; cursor: pointer; transition: 0.2s; }
-        .btn-in { background: #28a745; }
-        .btn-out { background: #dc3545; }
-        .btn:active { transform: scale(0.98); opacity: 0.9; }
-        #info { background: #fff9e6; padding: 15px; margin-bottom: 20px; border-radius: 12px; font-size: 20px; border-left: 5px solid #ffc107; text-align: left; }
-        #loader { color: #666; margin-bottom: 10px; font-weight: bold; }
+        body { background: #f0f2f5; font-family: sans-serif; text-align: center; padding: 10px; margin: 0; }
+        .card { background: white; border-radius: 20px; padding: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 450px; margin: auto; }
+        #info { background: #e8f4fd; padding: 10px; margin-bottom: 15px; border-radius: 12px; font-size: 13px; border-left: 5px solid #2196f3; text-align: left; }
+        #loader { font-weight: bold; color: #007bff; margin: 10px 0; display: none; }
+
+        .grid-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        .form-item {
+            width: 31%; 
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        .form-item label {
+            display: block;
+            font-weight: bold;
+            font-size: 11px;
+            color: #555;
+            margin-bottom: 5px;
+            white-space: nowrap;
+        }
+        .form-item input {
+            width: 100%;
+            height: 45px;
+            font-size: 18px;
+            text-align: center;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            box-sizing: border-box;
+            background: #fafafa;
+        }
+
+        .btn-container { margin-top: 5px; }
+        .btn { display: block; width: 100%; height: 65px; margin: 10px 0; font-size: 22px; font-weight: bold; color: white; border: none; border-radius: 15px; cursor: pointer; transition: 0.2s; }
+        .btn-in { background: #28a745; box-shadow: 0 4px #1e7e34; }
+        .btn-out { background: #dc3545; box-shadow: 0 4px #bd2130; }
+        .btn:active { transform: translateY(2px); box-shadow: 0 2px #1e7e34; }
+        .btn:disabled { background: #ccc; box-shadow: none; opacity: 0.6; }
+
+        /* 新增：操作說明框樣式 */
+        .instruction-box {
+            background: #fff9db;
+            border: 1px dashed #fcc419;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 15px;
+            text-align: left;
+            font-size: 14px;
+            color: #444;
+            line-height: 1.6;
+        }
+        .ins-title {
+            font-weight: bold;
+            color: #e67e22;
+            display: block;
+            margin-bottom: 5px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+        .ins-step {
+            display: flex;
+            margin-bottom: 3px;
+        }
+        .ins-label {
+            font-weight: bold;
+            min-width: 45px;
+            color: #333;
+        }
     </style>
 </head>
 <body>
     <div class="card">
-        <h2 style="margin-bottom:20px;">🚲 作業打卡系統</h2>
-        <div id="loader">🔄 正在連線 LINE...</div>
-        <div id="info" style="display:none;">讀取中...</div>
-        
-        <button class="btn btn-in" onclick="send('到站')">到站打卡</button>
-        <button class="btn btn-out" onclick="send('離站')">離站打卡</button>
-        
-        <p style="font-size: 12px; color: #999; margin-top: 20px;">請確保開啟 GPS 定位功能</p>
+        <h3 style="margin-top:0;">🚲 YouBike 巡檢作業</h3>
+        <div id="info">正在讀取 LINE 身分...</div>
+        <div id="loader">⌛ 處理中...</div>
+
+        <div class="grid-container">
+            <div class="form-item"><label>換電數量</label><input type="number" id="batteryCount" placeholder="0"></div>
+            <div class="form-item"><label>綁車數量</label><input type="number" id="bindCount" placeholder="0"></div>
+            <div class="form-item"><label>解車數量</label><input type="number" id="unbindCount" placeholder="0"></div>
+        </div>
+
+        <div class="grid-container">
+            <div class="form-item"><label>一級數量</label><input type="number" id="level1Count" placeholder="0"></div>
+            <div class="form-item"><label>二級數量</label><input type="number" id="level2Count" placeholder="0"></div>
+            <div class="form-item"><label>場站清潔</label><input type="number" id="cleanCount" placeholder="0"></div>
+        </div>
+
+        <div class="grid-container">
+            <div class="form-item"><label>注油數量</label><input type="number" id="oilCount" placeholder="0"></div>
+            <div class="form-item"><label>車柱貼更換</label><input type="number" id="stickerCount" placeholder="0"></div>
+            <div class="form-item"><label>其他備註</label><input type="text" id="otherNote" placeholder="填寫"></div>
+        </div>
+
+        <div class="btn-container">
+            <button class="btn btn-in" id="btnIn" onclick="send('到站')" disabled>到站打卡</button>
+            <button class="btn btn-out" id="btnOut" onclick="send('離站')" disabled>離站打卡</button>
+        </div>
+
+        <div class="instruction-box">
+            <span class="ins-title">💡 操作流程說明</span>
+            <div class="ins-step">
+                <span class="ins-label">到站：</span>
+                <span>直接按「到站打卡」，不用填數量。</span>
+            </div>
+            <div class="ins-step">
+                <span class="ins-label">離站：</span>
+                <span>離站時填入施作完成數量，再按「離站打卡」。</span>
+            </div>
+        </div>
     </div>
 
     <script>
+    const LIFF_ID = "2009683528-5xXseyWs"; 
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbymkeN0xn4ZJvs2rYJ7wEwfvAxYxuHJQOmouCM568eF6htER9DFoKb8U1RdO3tebvwpkg/exec"; 
+
     let finalName = "未辨識";
-    let finalId = "LINE_USER";
-
-    // 取得按鈕元件
-    const btnIn = document.querySelector('.btn-in');
-    const btnOut = document.querySelector('.btn-out');
-
-    // 初始先禁用按鈕，避免名字還沒抓到就打卡
-    btnIn.disabled = true;
-    btnOut.disabled = true;
-    btnIn.style.opacity = "0.5";
-    btnOut.style.opacity = "0.5";
+    let finalId = "N/A";
 
     async function initLiff() {
         try {
-            await liff.init({ liffId: "2009683528-5xXseyWs" });
-
-            if (!liff.isLoggedIn()) {
-                liff.login();
-                return;
-            }
-
-            const urlParams = new URLSearchParams(window.location.search);
-            const nameParam = urlParams.get('name');
-            const idParam = urlParams.get('id');
-
-            if (nameParam) {
-                finalName = nameParam;
-                finalId = idParam || "N/A";
-            } else {
-                const profile = await liff.getProfile();
-                finalName = profile.displayName;
-                finalId = "LINE_" + profile.userId.substring(0, 5);
-            }
-
-            // 抓到名字後，更新介面並解鎖按鈕
-            document.getElementById('info').innerText = "執行人員：" + finalName + " (" + finalId + ")";
-            document.getElementById('info').style.display = 'block';
-            document.getElementById('loader').style.display = 'none';
-            
-            // 解鎖按鈕
-            btnIn.disabled = false;
-            btnOut.disabled = false;
-            btnIn.style.opacity = "1";
-            btnOut.style.opacity = "1";
-
+            await liff.init({ liffId: LIFF_ID });
+            if (!liff.isLoggedIn()) { liff.login(); return; }
+            const profile = await liff.getProfile();
+            finalName = profile.displayName;
+            finalId = "LINE_" + profile.userId.substring(0, 5);
+            document.getElementById('info').innerHTML = `人員：${finalName} | ID：${finalId}`;
+            document.getElementById('btnIn').disabled = false;
+            document.getElementById('btnOut').disabled = false;
         } catch (err) {
-            console.error("LIFF 初始化失敗", err);
-            document.getElementById('loader').innerHTML = 
-                `<span style="color:red">無法辨識身分</span><br>
-                 <button onclick="liff.login()" style="padding:5px 10px; margin-top:5px;">點此重新登入</button>`;
+            document.getElementById('info').innerText = "❌ 載入失敗";
         }
     }
-
     initLiff();
 
     function send(status) {
-        if (finalName === "未辨識") {
-            alert("錯誤：尚未辨識身分，請重新整理頁面。");
-            return;
-        }
-        
-        // ...原本的 send 內容保持不變...
-        // 記得檢查您的 GAS_URL 是否正確
         document.getElementById('loader').style.display = 'block';
-        document.getElementById('loader').innerText = "⌛ 正在取得定位並傳送...";
-        
+        document.getElementById('btnIn').disabled = true;
+        document.getElementById('btnOut').disabled = true;
+
+        const data = {
+            battery: document.getElementById('batteryCount').value,
+            bind: document.getElementById('bindCount').value,
+            unbind: document.getElementById('unbindCount').value,
+            level1: document.getElementById('level1Count').value,
+            level2: document.getElementById('level2Count').value,
+            clean: document.getElementById('cleanCount').value,
+            oil: document.getElementById('oilCount').value,
+            sticker: document.getElementById('stickerCount').value,
+            other: document.getElementById('otherNote').value
+        };
+
         navigator.geolocation.getCurrentPosition(function(pos) {
-            const GAS_URL = 'https://script.google.com/macros/s/AKfycbymkeN0xn4ZJvs2rYJ7wEwfvAxYxuHJQOmouCM568eF6htER9DFoKb8U1RdO3tebvwpkg/exec'; 
             fetch(GAS_URL, {
                 method: 'POST',
                 mode: 'no-cors',
                 body: JSON.stringify({
-                    name: finalName, id: finalId, status: status,
+                    name: finalName, id: finalId, status: status, counts: data,
                     lat: pos.coords.latitude, lng: pos.coords.longitude
                 })
             }).then(() => {
-                alert("✅ " + finalName + " " + status + " 成功！");
-                location.reload(); 
+                alert(`✅ ${status}成功！`);
+                location.reload();
             }).catch(() => {
                 alert("❌ 傳送失敗");
                 location.reload();
             });
         }, function(err) {
-            alert("❌ 請開啟 GPS 定位授權");
+            alert("❌ 請開啟 GPS 定位");
             location.reload();
-        }, { enableHighAccuracy: true, timeout: 10000 });
+        }, { enableHighAccuracy: true });
     }
-</script>
+    </script>
 </body>
 </html>
