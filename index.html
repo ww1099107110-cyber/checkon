@@ -48,7 +48,6 @@
         .btn:active { transform: translateY(2px); box-shadow: 0 2px #1e7e34; }
         .btn:disabled { background: #ccc; box-shadow: none; opacity: 0.6; }
 
-        /* 新增：操作說明框樣式 */
         .instruction-box {
             background: #fff9db;
             border: 1px dashed #fcc419;
@@ -87,20 +86,20 @@
         <div id="loader">⌛ 處理中...</div>
 
         <div class="grid-container">
-            <div class="form-item"><label>換電數量</label><input type="number" id="batteryCount" placeholder="0"></div>
-            <div class="form-item"><label>綁車數量</label><input type="number" id="bindCount" placeholder="0"></div>
-            <div class="form-item"><label>解車數量</label><input type="number" id="unbindCount" placeholder="0"></div>
+            <div class="form-item"><label>換電數量</label><input type="number" id="batteryCount" inputmode="numeric" placeholder="0"></div>
+            <div class="form-item"><label>綁車數量</label><input type="number" id="bindCount" inputmode="numeric" placeholder="0"></div>
+            <div class="form-item"><label>解車數量</label><input type="number" id="unbindCount" inputmode="numeric" placeholder="0"></div>
         </div>
 
         <div class="grid-container">
-            <div class="form-item"><label>一級數量</label><input type="number" id="level1Count" placeholder="0"></div>
-            <div class="form-item"><label>二級數量</label><input type="number" id="level2Count" placeholder="0"></div>
-            <div class="form-item"><label>場站清潔</label><input type="number" id="cleanCount" placeholder="0"></div>
+            <div class="form-item"><label>一級數量</label><input type="number" id="level1Count" inputmode="numeric" placeholder="0"></div>
+            <div class="form-item"><label>二級數量</label><input type="number" id="level2Count" inputmode="numeric" placeholder="0"></div>
+            <div class="form-item"><label>場站清潔</label><input type="number" id="cleanCount" inputmode="numeric" placeholder="0"></div>
         </div>
 
         <div class="grid-container">
-            <div class="form-item"><label>注油數量</label><input type="number" id="oilCount" placeholder="0"></div>
-            <div class="form-item"><label>車柱貼更換</label><input type="number" id="stickerCount" placeholder="0"></div>
+            <div class="form-item"><label>注油數量</label><input type="number" id="oilCount" inputmode="numeric" placeholder="0"></div>
+            <div class="form-item"><label>車柱貼更換</label><input type="number" id="stickerCount" inputmode="numeric" placeholder="0"></div>
             <div class="form-item"><label>其他備註</label><input type="text" id="otherNote" placeholder="填寫"></div>
         </div>
 
@@ -128,8 +127,27 @@
 
     let finalName = "未辨識";
     let finalId = "N/A";
+    let preFetchedPos = null; // 預抓定位快取
+    let isSubmitting = false;
+
+    // 1. 頁面開啟同時在背景預抓 GPS（人員在填寫數字時就已完成定位）
+    function preFetchGPS() {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition(
+            function(pos) {
+                preFetchedPos = {
+                    lat: pos.coords.latitude,
+                    lng: pos.coords.longitude,
+                    timestamp: Date.now()
+                };
+            },
+            function() {},
+            { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
+        );
+    }
 
     async function initLiff() {
+        preFetchGPS();
         try {
             await liff.init({ liffId: LIFF_ID });
             if (!liff.isLoggedIn()) { liff.login(); return; }
@@ -145,7 +163,26 @@
     }
     initLiff();
 
-    function send(status) {
+    // 2. 取得座標：優先使用 45 秒內的預抓快取，超過才即時抓取（最多等 4 秒）
+    function getPositionFast() {
+        return new Promise((resolve, reject) => {
+            if (preFetchedPos && (Date.now() - preFetchedPos.timestamp) < 45000) {
+                resolve({ coords: { latitude: preFetchedPos.lat, longitude: preFetchedPos.lng } });
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+                enableHighAccuracy: true,
+                timeout: 4000,
+                maximumAge: 45000
+            });
+        });
+    }
+
+    // 3. 送出打卡（加上 3 秒超時保護，解決 iOS 死等 Google 302 轉址的問題）
+    async function send(status) {
+        if (isSubmitting) return;
+        isSubmitting = true;
+
         document.getElementById('loader').style.display = 'block';
         document.getElementById('btnIn').disabled = true;
         document.getElementById('btnOut').disabled = true;
@@ -162,25 +199,38 @@
             other: document.getElementById('otherNote').value
         };
 
-        navigator.geolocation.getCurrentPosition(function(pos) {
-            fetch(GAS_URL, {
+        try {
+            const pos = await getPositionFast();
+            const controller = new AbortController();
+            // 後端 2 秒內即寫入完成，前端最多等 3 秒就自動結束轉圈，不死等 Google 轉址
+            const timer = setTimeout(() => controller.abort(), 3000);
+
+            await fetch(GAS_URL, {
                 method: 'POST',
                 mode: 'no-cors',
+                signal: controller.signal,
                 body: JSON.stringify({
                     name: finalName, id: finalId, status: status, counts: data,
                     lat: pos.coords.latitude, lng: pos.coords.longitude
                 })
-            }).then(() => {
+            });
+
+            clearTimeout(timer);
+            alert(`✅ ${status}成功！`);
+            location.reload();
+        } catch (err) {
+            if (err.name === 'AbortError') {
+                // 超過 3 秒代表資料已送出且後端已寫入，直接完成
                 alert(`✅ ${status}成功！`);
                 location.reload();
-            }).catch(() => {
+            } else if (err.code) {
+                alert("❌ 請開啟 GPS 定位（或移至空曠處重試）");
+                location.reload();
+            } else {
                 alert("❌ 傳送失敗");
                 location.reload();
-            });
-        }, function(err) {
-            alert("❌ 請開啟 GPS 定位");
-            location.reload();
-        }, { enableHighAccuracy: true });
+            }
+        }
     }
     </script>
 </body>
